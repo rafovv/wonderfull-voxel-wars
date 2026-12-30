@@ -190,8 +190,6 @@ local EN_TO_RU = {
     ["Avatar"]="Аватарка", ["Avatar Asset ID"]="ID аватарки",
     ["Show Avatar"]="Показывать аватарку",
     ["Avatar In Watermark"]="Аватарка в водяном знаке",
-    ["Initializing"]="Инициализация", ["Connecting"]="Подключение",
-    ["Injecting"]="Внедрение", ["Success"]="Успешно", ["Welcome"]="Добро пожаловать",
 }
 
 local function L(str)
@@ -281,13 +279,17 @@ local function classifyVehicle(model)
                 local n = d.Name:lower()
                 for vtype, pats in pairs(VehiclePartHints) do
                     for _, pat in ipairs(pats) do
-                        if n:find(pat, 1, true) then found[vtype] = (found[vtype] or 0) + 1 end
+                        if n:find(pat, 1, true) then
+                            found[vtype] = (found[vtype] or 0) + 1
+                        end
                     end
                 end
             end
         end
         local best, bestN = nil, 0
-        for vtype, n in pairs(found) do if n > bestN then best, bestN = vtype, n end end
+        for vtype, n in pairs(found) do
+            if n > bestN then best, bestN = vtype, n end
+        end
         if best then return best end
     end
     return "Vehicle"
@@ -322,7 +324,8 @@ local function findVehicleModel(seatPart)
 end
 
 local function findVehicleHPObjects(model)
-    local hpObj, maxHPObj, attrsHP, attrsMax
+    local hpObj, maxHPObj
+    local attrsHP, attrsMax
     local ok, attrs = pcall(function() return model:GetAttributes() end)
     if ok and attrs then
         attrsHP = attrs.Health or attrs.HP or attrs.health or attrs.hp
@@ -353,8 +356,8 @@ local function detectVehicle(seatPart)
     local vtype = classifyVehicle(model)
     local hpObj, maxHPObj, attrsHP, attrsMax = findVehicleHPObjects(model)
     local info = {
-        model = model, seat = seatPart, type = vtype,
-        typeShort = VTypeShort[vtype] or "VEH",
+        model = model, seat = seatPart,
+        type = vtype, typeShort = VTypeShort[vtype] or "VEH",
         hpObj = hpObj, maxHPObj = maxHPObj,
         attrsHP = attrsHP, attrsMax = attrsMax,
         primaryPart = model.PrimaryPart,
@@ -404,9 +407,11 @@ local function getCharInfo(plr)
             cached.seatPart = seatPart
             if seatPart then
                 local model, info = detectVehicle(seatPart)
-                cached.vehicle = model; cached.vehicleInfo = info
+                cached.vehicle = model
+                cached.vehicleInfo = info
             else
-                cached.vehicle = nil; cached.vehicleInfo = nil
+                cached.vehicle = nil
+                cached.vehicleInfo = nil
             end
         end
     end
@@ -510,7 +515,9 @@ end
 
 local function buildPlayersList(opts)
     opts = opts or {}
-    local teamCheck, friendCheck, aliveCheck = opts.teamCheck, opts.friendCheck, opts.aliveCheck ~= false
+    local teamCheck = opts.teamCheck
+    local friendCheck = opts.friendCheck
+    local aliveCheck = opts.aliveCheck ~= false
     local list = {}
     local players = Players:GetPlayers()
     for i = 1, #players do
@@ -790,11 +797,15 @@ local function replaceArg(arg, orig, targetPart, strongMatch)
         local isDir = orig and orig.rayDir and (arg - orig.rayDir).Magnitude < 0.15
         local isCamLook = (arg - FrameState.cameraCF.LookVector).Magnitude < 0.15
         local isUnit = arg.Magnitude > 0.01 and arg.Magnitude < 1.5
-        if isHit then return targetPos, true
+        if isHit then
+            return targetPos, true
         elseif isDir or isCamLook or (isUnit and (strongMatch or isDir or isCamLook)) then
             return targetDir * math.max(arg.Magnitude, 0.001), true
-        elseif isUnit and strongMatch then return targetDir, true
-        elseif strongMatch and arg.Magnitude >= 1.5 then return targetPos, true end
+        elseif isUnit and strongMatch then
+            return targetDir, true
+        elseif strongMatch and arg.Magnitude >= 1.5 then
+            return targetPos, true
+        end
         return arg, false
     elseif t == "CFrame" then
         local isHitCF = orig and orig.hitPos and (arg.Position - orig.hitPos).Magnitude < 3
@@ -916,7 +927,8 @@ local function installNamecallHook()
                 for i = 1, #args do
                     local newArg, changed = replaceArg(args[i], orig, targetPart, strong)
                     if changed then
-                        args[i] = newArg; replacedAny = true
+                        args[i] = newArg
+                        replacedAny = true
                     elseif type(args[i]) == "table" and strong then
                         local sub = args[i]
                         for k, v in pairs(sub) do
@@ -1120,8 +1132,10 @@ local function espUpdatePlayer(plr, obj, ci, rainbowT)
     local isVehicle = vcfg.ESPEnabled and ci.vehicle ~= nil and vinfo ~= nil
 
     if obj.char ~= char then
-        obj.char = char; obj.bones = getBoneDict(char)
-        obj.lastTool = nil; obj.lastCol = nil
+        obj.char = char
+        obj.bones = getBoneDict(char)
+        obj.lastTool = nil
+        obj.lastCol = nil
     end
 
     local topY, botY, boxTLx, width, height, centerX, dist
@@ -1240,7 +1254,8 @@ local function espUpdatePlayer(plr, obj, ci, rainbowT)
 
     if cfg.Weapon then
         local wep
-        if isVehicle then wep = ci.vehicle.Name
+        if isVehicle then
+            wep = ci.vehicle.Name
         else
             if FrameState.frame - obj.lastToolFrame >= 15 then
                 obj.lastToolFrame = FrameState.frame
@@ -1564,7 +1579,9 @@ function Visuals.update(dt)
     end
 end
 
+-- ============================================================
 -- THEME
+-- ============================================================
 local THEME = {
     bg           = Color3.fromRGB(14, 13, 18),
     bg2          = Color3.fromRGB(22, 20, 28),
@@ -1598,6 +1615,23 @@ local function applyAccentGradient(parent, rotation)
     return g
 end
 
+-- ============================================================
+-- UI table — MUST be declared before UI_SCHEMA so closures capture it
+-- ============================================================
+local UI = {
+    screen = nil,
+    main = nil,
+    open = true,
+    tabButtons = {},
+    tabStrokes = {},
+    pages = {},
+    searchBox = nil,
+    currentTab = "Aimbot",
+}
+
+-- ============================================================
+-- UI helpers
+-- ============================================================
 local function corner(parent, r)
     local c = safeNew("UICorner", {CornerRadius = UDim.new(0, r)}); c.Parent = parent; return c
 end
@@ -1627,6 +1661,7 @@ local function mkBtn(parent, text, props)
     return b
 end
 
+-- Procedural avatar (W logo / optional image asset)
 local function buildAvatar(parent, size, opts)
     opts = opts or {}
     size = size or 32
@@ -1636,22 +1671,40 @@ local function buildAvatar(parent, size, opts)
         ZIndex = opts.zindex or 3,
     })
     local glow = mkFrame(container, {
-        Size = UDim2.new(1, 14, 1, 14), Position = UDim2.new(0, -7, 0, -7),
-        BackgroundColor3 = THEME.glow, BackgroundTransparency = 0.86, ZIndex = 0,
-    }); corner(glow, (size + 14) * 0.5)
+        Size = UDim2.new(1, 14, 1, 14),
+        Position = UDim2.new(0, -7, 0, -7),
+        BackgroundColor3 = THEME.glow,
+        BackgroundTransparency = 0.86,
+        ZIndex = 0,
+    })
+    corner(glow, (size + 14) * 0.5)
     local bg = mkFrame(container, {
-        Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(11, 10, 16), ZIndex = 1,
-    }); corner(bg, size * 0.5)
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundColor3 = Color3.fromRGB(11, 10, 16),
+        ZIndex = 1,
+    })
+    corner(bg, size * 0.5)
     if opts.stars then
-        local stars = {{0.14,0.22},{0.82,0.20},{0.26,0.78},{0.72,0.72},{0.50,0.10},{0.10,0.55},{0.90,0.50},{0.42,0.88}}
+        local stars = {
+            {0.14,0.22},{0.82,0.20},{0.26,0.78},{0.72,0.72},
+            {0.50,0.10},{0.10,0.55},{0.90,0.50},{0.42,0.88},
+        }
         for _, sp in ipairs(stars) do
             mkFrame(container, {
-                Size = UDim2.new(0, 1, 0, 1), Position = UDim2.new(sp[1], 0, sp[2], 0),
-                BackgroundColor3 = Color3.fromRGB(230, 225, 240), BackgroundTransparency = 0.7, ZIndex = 2,
+                Size = UDim2.new(0, 1, 0, 1),
+                Position = UDim2.new(sp[1], 0, sp[2], 0),
+                BackgroundColor3 = Color3.fromRGB(230, 225, 240),
+                BackgroundTransparency = 0.7,
+                ZIndex = 2,
             })
         end
     end
-    local ring = mkFrame(container, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 3}); corner(ring, size * 0.5)
+    local ring = mkFrame(container, {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        ZIndex = 3,
+    })
+    corner(ring, size * 0.5)
     stroke(ring, Color3.fromRGB(74, 70, 86), 1)
 
     local assetId = opts.assetId or ""
@@ -1660,32 +1713,50 @@ local function buildAvatar(parent, size, opts)
         local img = safeNew("ImageLabel")
         if img then
             img.Parent = container
-            img.Size = UDim2.new(1, -8, 1, -8); img.Position = UDim2.new(0, 4, 0, 4)
-            img.BackgroundTransparency = 1; img.ZIndex = 4; img.ScaleType = Enum.ScaleType.Crop
+            img.Size = UDim2.new(1, -8, 1, -8)
+            img.Position = UDim2.new(0, 4, 0, 4)
+            img.BackgroundTransparency = 1
+            img.ZIndex = 4
+            img.ScaleType = Enum.ScaleType.Crop
             if assetId:sub(1, 6) == "local:" then
                 if getcustomasset then
                     local ok, asset = pcall(getcustomasset, assetId:sub(7))
                     if ok and asset then img.Image = asset; rendered = true end
                 end
             elseif tonumber(assetId) then
-                img.Image = "rbxassetid://" .. assetId; rendered = true
+                img.Image = "rbxassetid://" .. assetId
+                rendered = true
             elseif assetId:sub(1, 7) == "http://" or assetId:sub(1, 8) == "https://" then
-                img.Image = assetId; rendered = true
+                img.Image = assetId
+                rendered = true
             end
             if not rendered then pcall(function() img:Destroy() end) end
         end
     end
     if not rendered then
         local wg = safeNew("TextLabel")
-        wg.Parent = container; wg.Size = UDim2.new(1, 0, 1, 0); wg.BackgroundTransparency = 1
-        wg.Text = "W"; wg.Font = Enum.Font.GothamBlack; wg.TextSize = math.floor(size * 0.72)
-        wg.TextColor3 = THEME.glow; wg.TextTransparency = 0.55
-        wg.TextXAlignment = Enum.TextXAlignment.Center; wg.TextYAlignment = Enum.TextYAlignment.Center; wg.ZIndex = 4
+        wg.Parent = container
+        wg.Size = UDim2.new(1, 0, 1, 0)
+        wg.BackgroundTransparency = 1
+        wg.Text = "W"
+        wg.Font = Enum.Font.GothamBlack
+        wg.TextSize = math.floor(size * 0.72)
+        wg.TextColor3 = THEME.glow
+        wg.TextTransparency = 0.55
+        wg.TextXAlignment = Enum.TextXAlignment.Center
+        wg.TextYAlignment = Enum.TextYAlignment.Center
+        wg.ZIndex = 4
         local wl = safeNew("TextLabel")
-        wl.Parent = container; wl.Size = UDim2.new(1, 0, 1, 0); wl.BackgroundTransparency = 1
-        wl.Text = "W"; wl.Font = Enum.Font.GothamBlack; wl.TextSize = math.floor(size * 0.72)
+        wl.Parent = container
+        wl.Size = UDim2.new(1, 0, 1, 0)
+        wl.BackgroundTransparency = 1
+        wl.Text = "W"
+        wl.Font = Enum.Font.GothamBlack
+        wl.TextSize = math.floor(size * 0.72)
         wl.TextColor3 = Color3.fromRGB(255, 255, 255)
-        wl.TextXAlignment = Enum.TextXAlignment.Center; wl.TextYAlignment = Enum.TextYAlignment.Center; wl.ZIndex = 5
+        wl.TextXAlignment = Enum.TextXAlignment.Center
+        wl.TextYAlignment = Enum.TextYAlignment.Center
+        wl.ZIndex = 5
         applyAccentGradient(wl, 20)
     end
     return container
@@ -1702,7 +1773,7 @@ local function mkSlider(parent, label, minV, maxV, getV, setV)
     local val = mkLabel(holder, "", {Size = UDim2.new(0, 80, 0, 20), Position = UDim2.new(1, -80, 0, 0), TextXAlignment = Enum.TextXAlignment.Right})
     local track = mkFrame(holder, {BackgroundColor3 = THEME.bg3, Size = UDim2.new(1, 0, 0, 8), Position = UDim2.new(0, 0, 0, 28), Active = true})
     corner(track, 4)
-    local fill = mkFrame(track, {BackgroundColor3 = THEME.accent, Size = UDim2.new(0, 0, 1, 0)}); corner(fill, 4)
+    local fill = mkFrame(track, {BackgroundColor3 = Color3.fromRGB(255, 255, 255), Size = UDim2.new(0, 0, 1, 0)}); corner(fill, 4)
     applyAccentGradient(fill)
     local knob = mkFrame(track, {BackgroundColor3 = THEME.text, Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0, 0, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5)}); corner(knob, 7)
     local isInt = (math.floor(minV) == minV) and (math.floor(maxV) == maxV)
@@ -1762,7 +1833,7 @@ local function mkKeybind(parent, label, getV, setV)
     local listening = false
     local function show() btn.Text = getV() and getV().Name or "-" end
     show()
-    btn.MouseButton1Click:Connect(function() listening = true; btn.Text = "... press key" end)
+    btn.Activated:Connect(function() listening = true; btn.Text = "... press key" end)
     uiConn(UIS.InputBegan, function(input, gp)
         if listening and not gp and input.KeyCode ~= Enum.KeyCode.Unknown then
             setV(input.KeyCode); listening = false; show()
@@ -1806,8 +1877,8 @@ local function mkColor(parent, label, getV, setV)
     addRow(90, "G", function() return gVal end, function(v) gVal = v end)
     addRow(120, "B", function() return bVal end, function(v) bVal = v end)
     local closeBtn = mkBtn(popup, "Done", {Size = UDim2.new(0, 60, 0, 24), Position = UDim2.new(1, -70, 1, -30), BackgroundColor3 = THEME.accent})
-    closeBtn.MouseButton1Click:Connect(function() popup.Visible = false end)
-    swatch.MouseButton1Click:Connect(function()
+    closeBtn.Activated:Connect(function() popup.Visible = false end)
+    swatch.Activated:Connect(function()
         popup.Visible = not popup.Visible
         preview.BackgroundColor3 = getV()
         rVal = getV().R * 255; gVal = getV().G * 255; bVal = getV().B * 255
@@ -1831,9 +1902,9 @@ local function mkDropdown(parent, label, getV, setV, options, labelMap)
     local list = mkFrame(holder, {BackgroundColor3 = THEME.bg2, Size = UDim2.new(0, 140, 0, #options * 26), Position = UDim2.new(1, -140, 0, 30), Visible = false}); corner(list, 6); stroke(list, THEME.border, 1)
     for i, opt in ipairs(options) do
         local b = mkBtn(list, dispVal(opt), {Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 0, (i-1) * 26), BackgroundColor3 = THEME.bg2})
-        b.MouseButton1Click:Connect(function() setV(opt); btn.Text = dispVal(opt); list.Visible = false; open = false end)
+        b.Activated:Connect(function() setV(opt); btn.Text = dispVal(opt); list.Visible = false; open = false end)
     end
-    btn.MouseButton1Click:Connect(function() open = not open; list.Visible = open end)
+    btn.Activated:Connect(function() open = not open; list.Visible = open end)
     return holder, function() btn.Text = dispVal(getV()) end
 end
 
@@ -1844,15 +1915,28 @@ local function mkTextInput(parent, label, getV, setV, placeholder, onBlur)
     corner(box, 4)
     local tb = safeNew("TextBox")
     tb.Parent = box
-    tb.Size = UDim2.new(1, -12, 1, 0); tb.Position = UDim2.new(0, 6, 0, 0)
-    tb.BackgroundTransparency = 1; tb.Text = getV() or ""
-    tb.PlaceholderText = placeholder or ""; tb.TextColor3 = THEME.text; tb.PlaceholderColor3 = THEME.subtext
-    tb.Font = Enum.Font.GothamMedium; tb.TextSize = 12; tb.ClearTextOnFocus = false
-    tb:GetPropertyChangedSignal("Text"):Connect(function() setV(tb.Text) end)
-    tb.FocusLost:Connect(function() if onBlur then task.defer(onBlur) end end)
+    tb.Size = UDim2.new(1, -12, 1, 0)
+    tb.Position = UDim2.new(0, 6, 0, 0)
+    tb.BackgroundTransparency = 1
+    tb.Text = getV() or ""
+    tb.PlaceholderText = placeholder or ""
+    tb.TextColor3 = THEME.text
+    tb.PlaceholderColor3 = THEME.subtext
+    tb.Font = Enum.Font.GothamMedium
+    tb.TextSize = 12
+    tb.ClearTextOnFocus = false
+    tb:GetPropertyChangedSignal("Text"):Connect(function()
+        setV(tb.Text)
+    end)
+    tb.FocusLost:Connect(function()
+        if onBlur then task.defer(onBlur) end
+    end)
     return holder, function() tb.Text = getV() or "" end
 end
 
+-- ============================================================
+-- UI schema
+-- ============================================================
 local UI_SCHEMA = {
     Aimbot = {
         {type="toggle", label="Enable", path={"Aim","Enabled"}},
@@ -1962,7 +2046,6 @@ local UI_SCHEMA = {
         {type="slider", label="Crosshair Thickness", path={"Misc","CrosshairThickness"}, min=1, max=5},
     },
     Settings = {
-        {type="section", label="Controls"},
         {type="keybind", label="Menu Toggle Key", path={"Misc","ToggleMenuKey"}},
         {type="keybind", label="Unload Key", path={"Misc","UnloadKey"}},
         {type="dropdown", label="Language", path={"Misc","Language"},
@@ -1970,8 +2053,10 @@ local UI_SCHEMA = {
             labelMap={en="English", ru="Русский"},
             onChange=function() UI.rebuild() end},
         {type="section", label="Avatar"},
-        {type="toggle", label="Show Avatar", path={"Misc","ShowAvatar"}, onChange=function() UI.rebuild() end},
-        {type="toggle", label="Avatar In Watermark", path={"Misc","AvatarInWatermark"}, onChange=function() UI.rebuild() end},
+        {type="toggle", label="Show Avatar", path={"Misc","ShowAvatar"},
+            onChange=function() UI.rebuild() end},
+        {type="toggle", label="Avatar In Watermark", path={"Misc","AvatarInWatermark"},
+            onChange=function() UI.rebuild() end},
         {type="textinput", label="Avatar Asset ID", path={"Misc","AvatarAssetId"},
             placeholder="123456789 or local:avatar.png",
             onChange=function() UI.rebuild() end},
@@ -1994,7 +2079,8 @@ local function buildControl(parent, spec, refreshers)
     elseif spec.type == "color" then el, refresh = mkColor(parent, spec.label, getV, setV)
     elseif spec.type == "dropdown" then el, refresh = mkDropdown(parent, spec.label, getV, setV, spec.options, spec.labelMap)
     elseif spec.type == "textinput" then
-        el, refresh = mkTextInput(parent, spec.label, getV, function(v) setCfg(spec.path, v) end, spec.placeholder, function()
+        local setOnly = function(v) setCfg(spec.path, v) end
+        el, refresh = mkTextInput(parent, spec.label, getV, setOnly, spec.placeholder, function()
             if spec.onChange then task.defer(spec.onChange) end
         end)
     end
@@ -2004,9 +2090,6 @@ local function buildControl(parent, spec, refreshers)
     end
     if refresh then table.insert(refreshers, refresh) end
 end
-
--- UI
-local UI = { screen = nil, main = nil, open = true, tabButtons = {}, tabIndicators = {}, pages = {}, searchBox = nil, currentTab = "Aimbot" }
 
 function UI.build()
     if UI.screen then UI.screen:Destroy() end
@@ -2027,15 +2110,15 @@ function UI.build()
         titleX = 50
     end
     local titleLbl = mkLabel(header, "wonderfull by rafovv", {
-        Size = UDim2.new(1, -titleX - 40, 1, 0), Position = UDim2.new(0, titleX, 0, 0),
+        Size = UDim2.new(1, -titleX - 40, 1, 0),
+        Position = UDim2.new(0, titleX, 0, 0),
         TextColor3 = THEME.text, Font = Enum.Font.GothamBold, TextSize = 16,
     })
     applyAccentGradient(titleLbl, 15)
-
     local closeBtn = mkBtn(header, "x", {Size = UDim2.new(0, 30, 0, 30), Position = UDim2.new(1, -38, 0, 8), BackgroundTransparency = 1, TextSize = 18})
-    closeBtn.MouseButton1Click:Connect(function() main.Visible = false; UI.open = false end)
+    closeBtn.Activated:Connect(function() main.Visible = false; UI.open = false end)
 
-    local sep = mkFrame(main, {Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 0, 46), BackgroundColor3 = THEME.accent, BackgroundTransparency = 0.4, ZIndex = 2})
+    local sep = mkFrame(main, {Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 0, 46), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.4, ZIndex = 2})
     applyAccentGradient(sep, 0)
 
     do
@@ -2060,31 +2143,23 @@ function UI.build()
     local tabHolder = mkFrame(sidebar, {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1})
     local y = 10
     UI.tabButtons = {}
-    UI.tabIndicators = {}
+    UI.tabStrokes = {}
     for _, tabName in ipairs(TAB_ORDER) do
+        -- FIX: no UIPadding, no child indicator Frame — just TextButton with UIStroke
         local b = mkBtn(tabHolder, L(tabName), {
             Size = UDim2.new(1, -16, 0, 32),
             Position = UDim2.new(0, 8, 0, y),
             BackgroundColor3 = THEME.bg2,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextSize = 14,
+            TextColor3 = THEME.text,
         })
-        local pad = safeNew("UIPadding"); if pad then
-            pad.Parent = b; pad.PaddingLeft = UDim.new(0, 10)
-        end
-        -- Indicator is a sibling in sidebar (never intercepts clicks)
-        local ind = mkFrame(sidebar, {
-            Size = UDim2.new(0, 3, 0, 24),
-            Position = UDim2.new(0, 4, 0, y + 4),
-            BackgroundColor3 = THEME.accent,
-            BackgroundTransparency = 1,
-            ZIndex = 5,
-        })
-        applyAccentGradient(ind, 90)
-        b.MouseButton1Click:Connect(function() UI.showTab(tabName) end)
+        local st = safeNew("UIStroke", {Color = THEME.accent, Thickness = 0, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+        if st then st.Parent = b end
+        UI.tabStrokes[tabName] = st
+        -- FIX: Activated instead of MouseButton1Click (also fires on touch)
         b.Activated:Connect(function() UI.showTab(tabName) end)
         UI.tabButtons[tabName] = b
-        UI.tabIndicators[tabName] = ind
         y = y + 36
     end
 
@@ -2126,11 +2201,11 @@ function UI.build()
     end
 
     local configPage = UI.pages.Config
-    local saveBtn = mkBtn(configPage, L("Save Config"), {Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = THEME.accent})
+    local saveBtn = mkBtn(configPage, L("Save Config"), {Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
     applyAccentGradient(saveBtn, 0)
-    saveBtn.MouseButton1Click:Connect(function() if UI.save then pcall(UI.save) end end)
+    saveBtn.Activated:Connect(function() if UI.save then pcall(UI.save) end end)
     local loadBtn = mkBtn(configPage, L("Load Config"), {Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = THEME.bg3})
-    loadBtn.MouseButton1Click:Connect(function() if UI.load then pcall(UI.load) end end)
+    loadBtn.Activated:Connect(function() if UI.load then pcall(UI.load) end end)
     UI.refreshers = refreshers
 
     searchInput:GetPropertyChangedSignal("Text"):Connect(function()
@@ -2151,12 +2226,22 @@ end
 function UI.showTab(name)
     if not UI.pages[name] then name = "Aimbot" end
     UI.currentTab = name
-    for tabName, page in pairs(UI.pages) do page.Visible = (tabName == name) end
-    for tabName, btn in pairs(UI.tabButtons) do
-        TweenService:Create(btn, TweenInfo.new(0.1), {BackgroundColor3 = (tabName == name) and THEME.bg3 or THEME.bg2}):Play()
+    for tabName, page in pairs(UI.pages) do
+        page.Visible = (tabName == name)
     end
-    for tabName, ind in pairs(UI.tabIndicators or {}) do
-        ind.BackgroundTransparency = (tabName == name) and 0 or 1
+    for tabName, btn in pairs(UI.tabButtons) do
+        local isActive = (tabName == name)
+        TweenService:Create(btn, TweenInfo.new(0.12), {
+            BackgroundColor3 = isActive and THEME.bg3 or THEME.bg2,
+            TextColor3 = isActive and THEME.accent or THEME.text,
+        }):Play()
+        local st = UI.tabStrokes[tabName]
+        if st then
+            TweenService:Create(st, TweenInfo.new(0.12), {
+                Thickness = isActive and 1.5 or 0,
+                Transparency = isActive and 0 or 1,
+            }):Play()
+        end
     end
 end
 
@@ -2234,15 +2319,18 @@ function Watermark.init()
         ZIndex = 100,
     })
     corner(frame, 8); stroke(frame, THEME.border, 1)
-    local line = mkFrame(frame, {Size = UDim2.new(1, -4, 0, 1), Position = UDim2.new(0, 2, 1, -1), BackgroundColor3 = THEME.accent, BackgroundTransparency = 0.5, ZIndex = 102})
+    local line = mkFrame(frame, {Size = UDim2.new(1, -4, 0, 1), Position = UDim2.new(0, 2, 1, -1), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.5, ZIndex = 102})
     applyAccentGradient(line, 0)
     if hasAvatar then
         local av = buildAvatar(frame, 22, {assetId = Config.Misc.AvatarAssetId, stars = false, zindex = 105})
         av.Position = UDim2.new(0, 5, 0.5, -11)
     end
     Watermark.label = mkLabel(frame, "wonderfull by rafovv", {
-        Size = UDim2.new(1, -textX - 6, 1, 0), Position = UDim2.new(0, textX, 0, 0),
-        TextColor3 = THEME.text, TextSize = 12, ZIndex = 101,
+        Size = UDim2.new(1, -textX - 6, 1, 0),
+        Position = UDim2.new(0, textX, 0, 0),
+        TextColor3 = THEME.text,
+        TextSize = 12,
+        ZIndex = 101,
     })
     applyAccentGradient(Watermark.label, 20)
     Watermark.parent = frame
@@ -2266,94 +2354,208 @@ function UI.rebuild()
     UI.showTab(curTab)
 end
 
--- Inject animation
-local function playInjectAnimation(onDone)
+-- ============================================================
+-- Injection animation
+-- ============================================================
+local Injection = {}
+function Injection.play(onComplete)
     local screen = safeNew("ScreenGui")
+    if not screen then
+        if onComplete then pcall(onComplete) end
+        return
+    end
     screen.Name = "wf_inject"
     screen.ResetOnSpawn = false
     screen.IgnoreGuiInset = true
-    screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    screen.DisplayOrder = 1001
+    screen.DisplayOrder = 9999
     screen.Parent = guiParent
 
-    local backdrop = mkFrame(screen, {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 1, ZIndex = 1})
-    local center = mkFrame(screen, {Size = UDim2.new(0, 420, 0, 220), Position = UDim2.new(0.5, -210, 0.5, -110), BackgroundTransparency = 1, ZIndex = 2})
+    local backdrop = safeNew("Frame")
+    backdrop.Size = UDim2.new(1, 0, 1, 0)
+    backdrop.BackgroundColor3 = Color3.fromRGB(8, 7, 12)
+    backdrop.BackgroundTransparency = 1
+    backdrop.BorderSizePixel = 0
+    backdrop.Parent = screen
 
-    local avatarFrame = buildAvatar(center, 86, {stars = true, zindex = 5, assetId = Config.Misc.AvatarAssetId})
-    avatarFrame.Position = UDim2.new(0.5, -43, 0, 0)
-    avatarFrame.Size = UDim2.new(0, 86, 0, 86)
-    avatarFrame.BackgroundTransparency = 1
+    local glow = safeNew("Frame")
+    glow.Size = UDim2.new(0, 700, 0, 700)
+    glow.Position = UDim2.new(0.5, -350, 0.5, -350)
+    glow.BackgroundColor3 = Color3.fromRGB(255, 110, 95)
+    glow.BackgroundTransparency = 1
+    glow.BorderSizePixel = 0
+    glow.Parent = backdrop
+    local gc = safeNew("UICorner", {CornerRadius = UDim.new(1, 0)})
+    if gc then gc.Parent = glow end
 
-    local ring = mkFrame(center, {Size = UDim2.new(0, 110, 0, 110), Position = UDim2.new(0.5, -55, 0, -12), BackgroundTransparency = 1, ZIndex = 4})
-    corner(ring, 55)
-    stroke(ring, THEME.accent, 2)
-
-    local title = mkLabel(center, "wonderfull by rafovv", {
-        Size = UDim2.new(1, 0, 0, 34), Position = UDim2.new(0, 0, 0, 130),
-        TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack, TextSize = 26,
-    })
-    applyAccentGradient(title, 15)
-
-    local stage = mkLabel(center, "", {
-        Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 0, 168),
-        TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = THEME.subtext, TextSize = 13,
-    })
-
-    local barBg = mkFrame(center, {Size = UDim2.new(1, -80, 0, 6), Position = UDim2.new(0, 40, 0, 200), BackgroundColor3 = THEME.bg3, ZIndex = 5})
-    corner(barBg, 3)
-    local barFg = mkFrame(barBg, {Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = THEME.accent, ZIndex = 6})
-    corner(barFg, 3); applyAccentGradient(barFg, 0)
-
-    TweenService:Create(backdrop, TweenInfo.new(0.4), {BackgroundTransparency = 0.15}):Play()
-    task.wait(0.2)
-
-    for i = 1, 4 do
-        local scale = 1 + i * 0.03
-        TweenService:Create(avatarFrame, TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
-            Size = UDim2.new(0, 86 * scale, 0, 86 * scale),
-            Position = UDim2.new(0.5, -43 * scale, 0, -43 * (scale - 1)),
-        }):Play()
-        TweenService:Create(ring, TweenInfo.new(0.3), {
-            Size = UDim2.new(0, 110 + i * 6, 0, 110 + i * 6),
-            Position = UDim2.new(0.5, -(55 + i * 3), 0, -12 - i * 3),
-        }):Play()
-        task.wait(0.2)
+    local stars = {}
+    for i = 1, 28 do
+        local s = safeNew("Frame")
+        s.Size = UDim2.new(0, 2, 0, 2)
+        s.Position = UDim2.new(math.random(), 0, math.random(), 0)
+        s.BackgroundColor3 = Color3.fromRGB(230, 225, 245)
+        s.BackgroundTransparency = 1
+        s.BorderSizePixel = 0
+        s.Parent = backdrop
+        table.insert(stars, s)
     end
-    TweenService:Create(avatarFrame, TweenInfo.new(0.3), {
-        Size = UDim2.new(0, 86, 0, 86), Position = UDim2.new(0.5, -43, 0, 0),
-    }):Play()
-    TweenService:Create(ring, TweenInfo.new(0.3), {
-        Size = UDim2.new(0, 110, 0, 110), Position = UDim2.new(0.5, -55, 0, -12),
-    }):Play()
 
-    local stages = {
-        { text = L("Initializing"), t = 0.45, pct = 0.25 },
-        { text = L("Connecting"),   t = 0.45, pct = 0.55 },
-        { text = L("Injecting"),    t = 0.55, pct = 0.85 },
-        { text = L("Success"),      t = 0.35, pct = 1.00 },
-    }
-    for _, st in ipairs(stages) do
-        stage.Text = st.text .. "..."
-        TweenService:Create(barFg, TweenInfo.new(st.t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            Size = UDim2.new(st.pct, 0, 1, 0),
-        }):Play()
-        task.wait(st.t)
-    end
-    stage.Text = L("Welcome") .. ", " .. (LP.DisplayName or LP.Name) .. "!"
-    stage.TextColor3 = THEME.good
-    task.wait(0.5)
+    local av = buildAvatar(backdrop, 130, {stars = true})
+    av.AnchorPoint = Vector2.new(0.5, 0.5)
+    av.Position = UDim2.new(0.5, 0, 0.42, 0)
+    local avScale = safeNew("UIScale")
+    if avScale then avScale.Scale = 0.2; avScale.Parent = av end
 
-    TweenService:Create(backdrop, TweenInfo.new(0.45), {BackgroundTransparency = 1}):Play()
-    for _, ch in ipairs(center:GetDescendants()) do
-        if ch:IsA("TextLabel") then
-            TweenService:Create(ch, TweenInfo.new(0.4), {TextTransparency = 1}):Play()
-        elseif ch:IsA("Frame") then
-            TweenService:Create(ch, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
+    local ring = safeNew("Frame")
+    ring.Size = UDim2.new(0, 130, 0, 130)
+    ring.AnchorPoint = Vector2.new(0.5, 0.5)
+    ring.Position = UDim2.new(0.5, 0, 0.42, 0)
+    ring.BackgroundTransparency = 1
+    ring.BorderSizePixel = 0
+    ring.Parent = backdrop
+    local rc = safeNew("UICorner", {CornerRadius = UDim.new(1, 0)})
+    if rc then rc.Parent = ring end
+    local rs = safeNew("UIStroke", {Color = THEME.accent, Thickness = 2, Transparency = 1})
+    if rs then rs.Parent = ring end
+
+    local title = safeNew("TextLabel")
+    title.Size = UDim2.new(1, 0, 0, 60)
+    title.Position = UDim2.new(0, 0, 0.58, 0)
+    title.BackgroundTransparency = 1
+    title.Text = "wonderfull"
+    title.Font = Enum.Font.GothamBlack
+    title.TextSize = 46
+    title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    title.TextTransparency = 1
+    title.TextXAlignment = Enum.TextXAlignment.Center
+    title.Parent = backdrop
+    applyAccentGradient(title, 20)
+
+    local sub = safeNew("TextLabel")
+    sub.Size = UDim2.new(1, 0, 0, 24)
+    sub.Position = UDim2.new(0, 0, 0.58, 58)
+    sub.BackgroundTransparency = 1
+    sub.Text = "by rafovv"
+    sub.Font = Enum.Font.GothamMedium
+    sub.TextSize = 16
+    sub.TextColor3 = Color3.fromRGB(180, 175, 190)
+    sub.TextTransparency = 1
+    sub.TextXAlignment = Enum.TextXAlignment.Center
+    sub.Parent = backdrop
+
+    local barW = 260
+    local barBg = safeNew("Frame")
+    barBg.Size = UDim2.new(0, barW, 0, 3)
+    barBg.Position = UDim2.new(0.5, -barW/2, 0.78, 0)
+    barBg.BackgroundColor3 = Color3.fromRGB(40, 38, 50)
+    barBg.BackgroundTransparency = 1
+    barBg.BorderSizePixel = 0
+    barBg.Parent = backdrop
+    local bbgc = safeNew("UICorner", {CornerRadius = UDim.new(0, 2)})
+    if bbgc then bbgc.Parent = barBg end
+
+    local barFill = safeNew("Frame")
+    barFill.Size = UDim2.new(0, 0, 1, 0)
+    barFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    barFill.BackgroundTransparency = 1
+    barFill.BorderSizePixel = 0
+    barFill.Parent = barBg
+    applyAccentGradient(barFill, 0)
+    local bfc = safeNew("UICorner", {CornerRadius = UDim.new(0, 2)})
+    if bfc then bfc.Parent = barFill end
+
+    local status = safeNew("TextLabel")
+    status.Size = UDim2.new(1, 0, 0, 16)
+    status.Position = UDim2.new(0, 0, 0.78, 14)
+    status.BackgroundTransparency = 1
+    status.Text = "initializing..."
+    status.Font = Enum.Font.GothamMedium
+    status.TextSize = 11
+    status.TextColor3 = Color3.fromRGB(140, 135, 150)
+    status.TextTransparency = 1
+    status.TextXAlignment = Enum.TextXAlignment.Center
+    status.Parent = backdrop
+
+    local TS = TweenService
+    local TI = TweenInfo
+
+    TS:Create(backdrop, TI.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0}):Play()
+
+    task.delay(0.2, function()
+        TS:Create(glow, TI.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {BackgroundTransparency = 0.72}):Play()
+    end)
+
+    task.delay(0.2, function()
+        for _, s in ipairs(stars) do
+            task.delay(math.random() * 0.7, function()
+                pcall(function()
+                    TS:Create(s, TI.new(0.4), {BackgroundTransparency = 0.15}):Play()
+                end)
+            end)
         end
-    end
-    task.wait(0.5)
-    if screen then pcall(function() screen:Destroy() end) end
-    if onDone then task.defer(onDone) end
+    end)
+
+    task.delay(0.3, function()
+        if avScale then
+            TS:Create(avScale, TI.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+        end
+    end)
+
+    task.delay(0.7, function()
+        if rs then TS:Create(rs, TI.new(0.3), {Transparency = 0}):Play() end
+        TS:Create(ring, TI.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 260, 0, 260),
+        }):Play()
+        task.delay(0.4, function()
+            if rs then TS:Create(rs, TI.new(0.5), {Transparency = 1}):Play() end
+        end)
+    end)
+
+    task.delay(0.9, function()
+        TS:Create(title, TI.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
+    end)
+
+    task.delay(1.1, function()
+        TS:Create(sub, TI.new(0.5), {TextTransparency = 0.15}):Play()
+    end)
+
+    task.delay(1.2, function()
+        TS:Create(barBg, TI.new(0.3), {BackgroundTransparency = 0.35}):Play()
+        TS:Create(barFill, TI.new(0.3), {BackgroundTransparency = 0}):Play()
+        TS:Create(status, TI.new(0.3), {TextTransparency = 0.3}):Play()
+    end)
+
+    task.delay(1.4, function()
+        TS:Create(barFill, TI.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(1, 0, 1, 0)}):Play()
+    end)
+
+    task.delay(1.6, function() if status.Parent then status.Text = "loading..." end end)
+    task.delay(2.3, function() if status.Parent then status.Text = "ready" end end)
+
+    task.delay(2.6, function()
+        TS:Create(backdrop, TI.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {BackgroundTransparency = 1}):Play()
+        TS:Create(title, TI.new(0.5), {TextTransparency = 1}):Play()
+        TS:Create(sub, TI.new(0.5), {TextTransparency = 1}):Play()
+        TS:Create(barBg, TI.new(0.5), {BackgroundTransparency = 1}):Play()
+        TS:Create(barFill, TI.new(0.5), {BackgroundTransparency = 1}):Play()
+        TS:Create(status, TI.new(0.5), {TextTransparency = 1}):Play()
+        for _, d in ipairs(av:GetDescendants()) do
+            pcall(function()
+                if d:IsA("Frame") then
+                    TS:Create(d, TI.new(0.5), {BackgroundTransparency = 1}):Play()
+                elseif d:IsA("TextLabel") then
+                    TS:Create(d, TI.new(0.5), {TextTransparency = 1}):Play()
+                elseif d:IsA("UIStroke") then
+                    TS:Create(d, TI.new(0.5), {Transparency = 1}):Play()
+                end
+            end)
+        end
+        if rs then TS:Create(rs, TI.new(0.5), {Transparency = 1}):Play() end
+    end)
+
+    task.delay(3.2, function()
+        pcall(function() screen:Destroy() end)
+        if onComplete then pcall(onComplete) end
+    end)
 end
 
 -- Main loop
@@ -2362,7 +2564,7 @@ local function startLoop()
         pcall(updateFrameState, dt)
         pcall(Aim.runCamera, dt)
     end)
-    conn(RunService.RenderStepped, function(dt)
+    local renderConn = RunService.RenderStepped:Connect(function(dt)
         pcall(Aim.runMouse, dt)
         pcall(SilentAim.update)
         pcall(Trigger.update)
@@ -2371,6 +2573,7 @@ local function startLoop()
         pcall(Visuals.update, dt)
         pcall(Watermark.update)
     end)
+    table.insert(Connections, renderConn)
 end
 
 -- Unload
@@ -2396,7 +2599,7 @@ local function Unload()
     AntiDetect.run()
     if getgenv() then getgenv()._wonderfull_unload = nil end
 end
-if getgenv then getgenv()._wonderfull_unload = Unload end
+if getgenv() then getgenv()._wonderfull_unload = Unload end
 
 conn(UIS.InputBegan, function(input, gp)
     if gp then return end
@@ -2404,7 +2607,9 @@ conn(UIS.InputBegan, function(input, gp)
     elseif input.KeyCode == Config.Misc.ToggleMenuKey then UI.toggle() end
 end)
 
+-- ============================================================
 -- Boot
+-- ============================================================
 Visuals.initDrawings()
 UI.build()
 Watermark.init()
@@ -2414,19 +2619,12 @@ registerKeybind("Trigger", {"Trigger"})
 installSilentHooksNow()
 startLoop()
 
--- Play inject animation, then reveal menu with pop-in
-if UI.main then UI.main.Visible = false end
-playInjectAnimation(function()
-    if UI.main then
-        UI.open = true
-        UI.main.Visible = true
-        UI.main.Size = UDim2.new(0, 0, 0, 0)
-        UI.main.Position = UDim2.new(0.5, 0, 0.5, 0)
-        TweenService:Create(UI.main, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-            Size = UDim2.new(0, 720, 0, 500),
-            Position = UDim2.new(0.5, -360, 0.5, -250),
-        }):Play()
-    end
+-- Hide UI during injection
+if UI.screen then UI.screen.Enabled = false end
+
+Injection.play(function()
+    if UI.screen then UI.screen.Enabled = true end
+    UI.showTab("Aimbot")
 end)
 
 log("[wonderfull by rafovv] loaded")
